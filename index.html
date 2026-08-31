@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPDF AI • Multi-Document Parser, Summarizer & Q&A Engine</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: rgba(17, 24, 39, 0.8);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; padding: 24px; display: flex; flex-direction: column; align-items: center; }
+
+    header { text-align: center; margin-bottom: 28px; max-width: 800px; }
+    header h1 { font-size: 2.2rem; font-weight: 800; background: linear-gradient(135deg, #a5b4fc, #6366f1, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.5px; }
+    header p { color: var(--text-muted); font-size: 0.95rem; margin-top: 6px; }
+
+    .app-container { display: grid; grid-template-columns: 380px 1fr; gap: 24px; max-width: 1200px; width: 100%; }
+
+    .sidebar { display: flex; flex-direction: column; gap: 20px; }
+    
+    .card { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid var(--card-border); border-radius: 16px; padding: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); }
+    .card-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .dropzone { border: 2px dashed rgba(99, 102, 241, 0.4); border-radius: 12px; padding: 30px 15px; text-align: center; background: rgba(99, 102, 241, 0.03); cursor: pointer; transition: 0.2s; }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: rgba(99, 102, 241, 0.08); }
+    .dropzone-icon { font-size: 2.2rem; margin-bottom: 8px; }
+    .dropzone-text { font-size: 0.85rem; color: var(--text-muted); }
+
+    .btn { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; font-weight: 600; font-size: 0.85rem; border-radius: 8px; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-secondary { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border); color: var(--text); }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); }
+
+    .summary-box { display: flex; flex-direction: column; gap: 12px; }
+    .stat-row { display: flex; justify-content: space-between; font-size: 0.8rem; padding: 8px 12px; background: rgba(0, 0, 0, 0.2); border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.03); }
+    .stat-lbl { color: var(--text-muted); }
+    .stat-val { font-weight: 700; color: var(--cyan); }
+
+    .takeaway-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .takeaway-item { font-size: 0.82rem; line-height: 1.4; background: rgba(255, 255, 255, 0.02); padding: 10px; border-radius: 8px; border-left: 3px solid var(--accent); }
+    .page-badge { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: rgba(99, 102, 241, 0.2); color: #c7d2fe; margin-bottom: 4px; }
+
+    .main-panel { display: flex; flex-direction: column; gap: 20px; }
+
+    .chat-container { display: flex; flex-direction: column; height: 580px; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 16px; background: rgba(0, 0, 0, 0.2); border-radius: 12px; border: 1px solid var(--card-border); margin-bottom: 15px; }
+
+    .msg { display: flex; flex-direction: column; gap: 6px; max-width: 85%; }
+    .msg.user { align-self: flex-end; }
+    .msg.bot { align-self: flex-start; }
+
+    .msg-bubble { padding: 12px 16px; border-radius: 12px; font-size: 0.88rem; line-height: 1.5; }
+    .msg.user .msg-bubble { background: var(--accent); color: white; border-bottom-right-radius: 2px; }
+    .msg.bot .msg-bubble { background: #1f2937; border: 1px solid var(--card-border); color: var(--text); border-bottom-left-radius: 2px; }
+
+    .msg-meta { font-size: 0.7rem; color: var(--text-muted); display: flex; gap: 8px; align-items: center; }
+    .citation-tag { background: rgba(16, 185, 129, 0.15); color: var(--green); border: 1px solid rgba(10, 185, 129, 0.3); padding: 2px 8px; border-radius: 4px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+    .chat-input-row { display: flex; gap: 10px; }
+    .chat-input { flex: 1; padding: 14px 16px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--card-border); color: white; border-radius: 10px; font-size: 0.9rem; outline: none; transition: 0.2s; }
+    .chat-input:focus { border-color: var(--accent); box-shadow: 0 0 12px rgba(99, 102, 241, 0.3); }
+
+    .hidden { display: none; }
+  </style>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script src="./pdf_parser.js"></script>
+  <script src="./search_engine.js"></script>
+  <script src="./ai_summarizer.js"></script>
+</head>
+<body>
+
+  <header>
+    <h1>🧠 SmartPDF AI Intelligence Engine</h1>
+    <p>Multi-Document Text Parser • Executive Summarization • Vector Search Q&A</p>
+  </header>
+
+  <div class="app-container">
+    <div class="sidebar">
+      <div class="card">
+        <div class="card-title">
+          <span>📄 Document Input</span>
+          <span style="font-size: 0.7rem; color: var(--green);" id="statusIndicator">READY</span>
+        </div>
+
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+          <div class="dropzone-icon">📁</div>
+          <div class="dropzone-text">Drag & drop your <strong>PDF file</strong> here<br>or click to browse</div>
+          <input type="file" id="fileInput" accept="application/pdf" class="hidden" onchange="handleFileSelect(event)">
+        </div>
+
+        <button class="btn btn-secondary" onclick="loadSampleDocument()">Load Sample ECE Datasheet 🧪</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📊 Executive Summary</span></div>
+        <div class="summary-box" id="summaryBox">
+          <div class="stat-row">
+            <span class="stat-lbl">Document Name</span>
+            <span class="stat-val" id="docName">No File Loaded</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-lbl">Total Pages</span>
+            <span class="stat-val" id="docPages">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-lbl">Word Count</span>
+            <span class="stat-val" id="docWords">0</span>
+          </div>
+
+          <div style="margin-top: 8px;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Key Takeaways:</div>
+            <ul class="takeaway-list" id="takeawaysList">
+              <li class="takeaway-item" style="color: var(--text-muted);">Upload a PDF to generate automated key takeaways.</li>
+            </ul>
+          </div>
+        </div>
+        <button class="btn btn-secondary" style="margin-top: 15px;" onclick="exportSummaryReport()">Export Summary Report 📥</button>
+      </div>
+    </div>
+
+    <div class="main-panel">
+      <div class="card chat-container">
+        <div class="card-title">
+          <span>💬 Semantic Vector Q&A Engine</span>
+          <span style="font-size: 0.75rem; color: var(--cyan);">Cosine Similarity Match</span>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg bot">
+            <div class="msg-bubble">
+              Welcome to <strong>SmartPDF AI</strong>! Upload any PDF document or load our sample datasheet. Ask me any question, and I will search the text vectors and give you instant answers with exact <strong>Page Number Citations</strong>!
+            </div>
+            <div class="msg-meta">System Ready</div>
+          </div>
+        </div>
+
+        <div class="chat-input-row">
+          <input type="text" class="chat-input" id="queryInput" placeholder="Ask a question about your uploaded document..." onkeypress="handleKeyPress(event)">
+          <button class="btn" style="width: auto; margin-top: 0; padding: 0 24px;" onclick="submitQuery()">Ask AI 🚀</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const parser = new PDFParserEngine();
+    const searchEngine = new VectorSearchEngine();
+    const summarizer = new AISummarizerEngine();
+
+    let currentDocumentName = "";
+    let parsedPagesData = [];
+
+    const dropzone = document.getElementById('dropzone');
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length > 0) processPDFFile(e.dataTransfer.files[0]);
+    });
+
+    function handleFileSelect(e) {
+      if (e.target.files.length > 0) processPDFFile(e.target.files[0]);
+    }
+
+    async function processPDFFile(file) {
+      if (file.type !== "application/pdf") { alert("Please upload a PDF file."); return; }
+      currentDocumentName = file.name;
+      document.getElementById('statusIndicator').innerText = "PARSING PDF...";
+      document.getElementById('statusIndicator').style.color = "#f59e0b";
+
+      const reader = new FileReader();
+      reader.onload = async function() {
+        const buffer = this.result;
+        try {
+          const res = await parser.parsePDF(buffer);
+          parsedPagesData = res.pages;
+          searchEngine.indexPages(parsedPagesData);
+          const summary = summarizer.generateSummary(parsedPagesData);
+          updateUI(currentDocumentName, res.numPages, res.totalWords, summary);
+          document.getElementById('statusIndicator').innerText = "INDEXED & READY";
+          document.getElementById('statusIndicator').style.color = "#10b981";
+          addBotMessage(`Successfully parsed <strong>${currentDocumentName}</strong>. Ask any question below!`);
+        } catch (err) {
+          alert("Failed to parse PDF.");
+          document.getElementById('statusIndicator').innerText = "ERROR";
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function updateUI(filename, pages, words, summary) {
+      document.getElementById('docName').innerText = filename.length > 20 ? filename.substring(0, 18) + '...' : filename;
+      document.getElementById('docPages').innerText = pages;
+      document.getElementById('docWords').innerText = words;
+
+      const list = document.getElementById('takeawaysList');
+      list.innerHTML = "";
+      summary.keyTakeaways.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'takeaway-item';
+        li.innerHTML = `<span class="page-badge">PAGE ${item.pageNum}</span><br>${item.text}`;
+        list.appendChild(li);
+      });
+    }
+
+    function loadSampleDocument() {
+      currentDocumentName = "ESP32_Datasheet_Sample.pdf";
+      parsedPagesData = [
+        { pageNum: 1, wordCount: 140, text: "ESP32 is a single 2.4 GHz Wi-Fi and Bluetooth combo chip designed with TSMC ultra-low-power 40 nm technology. It is designed to achieve the best power and RF performance. Operating voltage is 3.0V to 3.6V with maximum operating current of 500mA." },
+        { pageNum: 2, wordCount: 160, text: "The ESP32 features dual Xtensa 32-bit LX6 microprocessors running up to 240 MHz. It includes 520 KB SRAM, 448 KB ROM, and integrates FreeRTOS kernel support. Hardware cryptography acceleration includes AES-128, SHA-2, RSA, and ECC." },
+        { pageNum: 3, wordCount: 150, text: "GPIO Pinout: GPIO 34 and GPIO 35 are input-only ADC pins. GPIO 23 is used for SPI data line MOSI. GPIO 22 is used for I2C SCL clock line. Operating temperature range is -40C to +125C." }
+      ];
+
+      searchEngine.indexPages(parsedPagesData);
+      const summary = summarizer.generateSummary(parsedPagesData);
+      updateUI(currentDocumentName, 3, 450, summary);
+      document.getElementById('statusIndicator').innerText = "INDEXED & READY";
+      document.getElementById('statusIndicator').style.color = "#10b981";
+      addBotMessage(`Loaded sample <strong>ESP32 Datasheet PDF</strong> (3 pages). Try asking: <em>"What is the operating voltage?"</em> or <em>"What is GPIO 34 used for?"</em>`);
+    }
+
+    function handleKeyPress(e) { if (e.key === 'Enter') submitQuery(); }
+
+    function submitQuery() {
+      const input = document.getElementById('queryInput');
+      const query = input.value.trim();
+      if (!query) return;
+
+      addUserMessage(query);
+      input.value = "";
+
+      if (parsedPagesData.length === 0) {
+        addBotMessage("Please upload a PDF document first!");
+        return;
+      }
+
+      const results = searchEngine.search(query, 2);
+      if (results.length > 0 && results[0].score > 0.05) {
+        const topResult = results[0];
+        addBotMessage(topResult.text, topResult.pageNum, (topResult.score * 100).toFixed(0));
+      } else {
+        addBotMessage("I searched the document vectors, but couldn't find a direct match. Try rephrasing your question!");
+      }
+    }
+
+    function addUserMessage(text) {
+      const container = document.getElementById('chatMessages');
+      const msg = document.createElement('div');
+      msg.className = 'msg user';
+      msg.innerHTML = `<div class="msg-bubble">${text}</div>`;
+      container.appendChild(msg);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function addBotMessage(text, pageNum = null, confidence = null) {
+      const container = document.getElementById('chatMessages');
+      const msg = document.createElement('div');
+      msg.className = 'msg bot';
+
+      let metaHtml = `System Response`;
+      if (pageNum) metaHtml = `<span class="citation-tag">📄 CITATION: PAGE ${pageNum}</span> <span>Match Confidence: ${confidence}%</span>`;
+
+      msg.innerHTML = `<div class="msg-bubble">${text}</div><div class="msg-meta">${metaHtml}</div>`;
+      container.appendChild(msg);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function exportSummaryReport() {
+      if (parsedPagesData.length === 0) { alert("Load a document first!"); return; }
+      let report = `=== SmartPDF AI Executive Summary Report ===\nDocument: ${currentDocumentName}\nGenerated: ${new Date().toLocaleString()}\n\n[Executive Overview]\n${summarizer.generateSummary(parsedPagesData).executiveOverview}\n\n[Key Page Takeaways]\n`;
+      summarizer.generateSummary(parsedPagesData).keyTakeaways.forEach(t => { report += `- [Page ${t.pageNum}]: ${t.text}\n`; });
+      const blob = new Blob([report], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `SmartPDF_Summary_${currentDocumentName}.txt`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
